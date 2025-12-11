@@ -6,7 +6,6 @@ import ait.cohort70.student.dto.StudentDto;
 import ait.cohort70.student.dto.StudentUpdateDto;
 import ait.cohort70.student.service.StudentService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 

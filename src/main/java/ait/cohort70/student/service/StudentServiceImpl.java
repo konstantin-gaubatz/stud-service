@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -46,26 +47,60 @@ public class StudentServiceImpl implements StudentService {
 
     @Override
     public StudentCredentialsDto updateStudent(Long id, StudentUpdateDto studentUpdateDto) {
-        return null;
+        Student student = studentRepository.findById(id).orElseThrow(NotFoundException::new);
+        student.setPassword(studentUpdateDto.getPassword());
+        studentRepository.save(student);
+        return new StudentCredentialsDto(student.getId(), student.getName(), student.getPassword());
     }
 
     @Override
     public void addScore(Long id, ScoreDto scoreDto) {
-
+        Student student = studentRepository.findById(id).orElseThrow(NotFoundException::new);
+        student.addScore(scoreDto.getExamName(), scoreDto.getScore());
     }
 
     @Override
     public List<StudentDto> findStudentsByName(String name) {
-        return List.of();
+        List<Student> allStudents = studentRepository.findAll();
+        List<Student> filtered = allStudents.stream()
+                .filter(student -> student.getName().equalsIgnoreCase(name))
+                .toList();
+        List<StudentDto> result = filtered.stream()
+                .map(student -> new StudentDto(student.getId(), student.getName(), student.getScores()))
+                .toList();
+        return result;
     }
 
     @Override
     public Long countStudentsByNames(Set<String> names) {
-        return 0L;
+        Long counter = 0L;
+        for (String name : names) {
+            List<StudentDto> studentsByOneName = findStudentsByName(name);
+            counter += studentsByOneName.size();
+        }
+
+        if (counter == 0) {
+            throw  new NotFoundException();
+        }
+        return counter;
     }
 
     @Override
     public List<StudentDto> findStudentsByExamNameMinScore(String examName, Integer minScore) {
-        return List.of();
+        List<Student> allStudents = studentRepository.findAll();
+        List<Student> filtered = allStudents.stream()
+                .filter(student -> {
+                    Integer someScore = student.getScores().get(examName);
+                    return someScore != null && someScore >= minScore;
+                })
+                .toList();
+        List<StudentDto> result = filtered.stream()
+                .map(student -> new StudentDto(student.getId(), student.getName(), student.getScores()))
+                .toList();
+
+        if (result.isEmpty()) {
+            throw new NotFoundException();
+        }
+        return result;
     }
 }
