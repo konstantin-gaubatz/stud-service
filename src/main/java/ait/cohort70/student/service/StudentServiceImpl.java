@@ -25,9 +25,7 @@ public class StudentServiceImpl implements StudentService {
     @Override
     public void addStudent(StudentCredentialsDto studentCredentialsDto) {
         if (studentRepository.findById(studentCredentialsDto.getId()).isEmpty()) {
-            Student student =  modelMapper.map(studentCredentialsDto, Student.class);
-//            Student student = new Student(studentCredentialsDto.getId(), studentCredentialsDto.getName(),
-//                    studentCredentialsDto.getPassword());
+            Student student = modelMapper.map(studentCredentialsDto, Student.class);
             studentRepository.save(student);
         } else {
             throw new EntityExistException();
@@ -37,22 +35,32 @@ public class StudentServiceImpl implements StudentService {
     @Override
     public StudentDto findStudent(Long id) {
         Student student = studentRepository.findById(id).orElseThrow(NotFoundException::new);
-        return new StudentDto(student.getId(), student.getName(), student.getScores());
+        return modelMapper.map(student, StudentDto.class);
     }
 
     @Override
     public StudentDto removeStudent(Long id) {
         Student student = studentRepository.findById(id).orElseThrow(NotFoundException::new);
         studentRepository.deleteById(id);
-        return new StudentDto(student.getId(), student.getName(), student.getScores());
+        return modelMapper.map(student, StudentDto.class);
     }
 
     @Override
     public StudentCredentialsDto updateStudent(Long id, StudentUpdateDto studentUpdateDto) {
+        boolean isChanged = false;
         Student student = studentRepository.findById(id).orElseThrow(NotFoundException::new);
-        student.setPassword(studentUpdateDto.getPassword());
-        studentRepository.save(student);
-        return new StudentCredentialsDto(student.getId(), student.getName(), student.getPassword());
+        if (studentUpdateDto.getName() != null && !student.getName().equalsIgnoreCase(studentUpdateDto.getName())) {
+            student.setName(studentUpdateDto.getName());
+            isChanged = true;
+        }
+        if (studentUpdateDto.getPassword() != null && !student.getPassword().equals(studentUpdateDto.getPassword())) {
+            student.setPassword(studentUpdateDto.getPassword());
+            isChanged = true;
+        }
+        if (isChanged) {
+            studentRepository.save(student);
+        }
+        return modelMapper.map(student, StudentCredentialsDto.class);
     }
 
     @Override
@@ -65,28 +73,19 @@ public class StudentServiceImpl implements StudentService {
     @Override
     public List<StudentDto> findStudentsByName(String name) {
         return studentRepository.findByNameIgnoreCase(name)
-                .map(student -> new StudentDto(student.getId(), student.getName(), student.getScores()))
+                .map(student -> modelMapper.map(student, StudentDto.class))
                 .toList();
     }
 
     @Override
     public Long countStudentsByNames(Set<String> names) {
-        Long counter = 0L;
-        for (String name : names) {
-            List<StudentDto> studentsByOneName = findStudentsByName(name);
-            counter += studentsByOneName.size();
-        }
-
-        if (counter == 0) {
-            throw  new NotFoundException();
-        }
-        return counter;
+        return studentRepository.countByNameIgnoreCaseIn(names);
     }
 
     @Override
     public List<StudentDto> findStudentsByExamNameMinScore(String examName, Integer minScore) {
         return studentRepository.findByExamAndScoreGreaterThan(examName, minScore)
-                .map(student -> new StudentDto(student.getId(), student.getName(), student.getScores()))
+                .map(student -> modelMapper.map(student, StudentDto.class))
                 .toList();
     }
 }
