@@ -1,18 +1,16 @@
 package ait.cohort70.student.dao;
 
 import ait.cohort70.student.model.Student;
+import org.springframework.data.mongodb.repository.MongoRepository;
+import org.springframework.data.mongodb.repository.Query;
 
-import java.util.List;
-import java.util.Optional;
+import java.util.stream.Stream;
 
-public interface StudentRepository {
+public interface StudentRepository extends MongoRepository<Student, Long> {
 
-    Student save(Student student);
+    Stream<Student> findByNameIgnoreCase(String name);
 
-    Optional<Student> findById(Long id);
-
-    void  deleteById(Long id);
-
-    List<Student> findAll();
+    @Query("{'scores.?0': {'$gt': ?1}}")
+    Stream<Student> findByExamAndScoreGreaterThan(String exam, int score);
 
 }
